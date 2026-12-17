@@ -83,6 +83,8 @@
   .complete-banner.show{display:block;animation:pop .5s ease;}
   @media(max-width:400px){h1{font-size:1.5rem;}.num-box{font-size:2rem;}.monster{font-size:2rem;}.tbl-btn{width:40px;height:40px;font-size:1rem;}}
   </style>
+<!-- Keys & Pencil: reports progress only when opened from the Hub. `defer` so a slow or unreachable Hub never holds up the game. -->
+<script defer src="https://hub-one-lemon.vercel.app/kp-events.js" data-app="times-table-town"></script>
 </head>
 <body>
 <div class="app">
@@ -165,7 +167,9 @@ function getVals(){
   return{numA:currentTable*b,numB:currentTable,ans:b};
 }
 
+let kpAnswered=false; // Keys & Pencil: only the first answer to each question is reported
 function renderQuestion(){
+  kpAnswered=false;
   const{numA,numB}=getVals();
   const op=game==='multiply'?'×':'÷';
   document.getElementById('numA').textContent=numA;
@@ -225,6 +229,11 @@ function submitAnswer(){
   const{numA,numB,ans}=getVals();
   const fb=document.getElementById('feedback');
   if(isNaN(val)){fb.textContent='Type a number!';fb.className='feedback wrong';return;}
+  if(!kpAnswered){
+    kpAnswered=true;
+    // a score only, and nothing unless opened from the Hub
+    try{window.KP&&window.KP.track('assessment_scored',{skill:(game==='multiply'?'math.times.':'math.divide.')+currentTable,correct:val===ans,score:val===ans?1:0,max:1});}catch(e){}
+  }
   if(val===ans){
     fb.textContent='🎉 Correct! Well done!';fb.className='feedback correct';
     streak++;addScore(10+(streak>2?streak*2:0));bounceMonsters();launchConfetti(streak>2?40:15);
